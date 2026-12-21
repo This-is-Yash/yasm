@@ -1,7 +1,9 @@
 # build output
 dist/
-# generated types
+# generated types & TinaCMS build artifacts (keep tina/tina-lock.json tracked)
 .astro/
+tina/__generated__/
+public/admin/
 
 # dependencies
 node_modules/

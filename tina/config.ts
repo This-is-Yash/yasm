@@ -9,6 +9,7 @@ const env = (
 
 const branch =
   env?.GITHUB_BRANCH ||
+  env?.GITHUB_REF_NAME ||
   env?.CF_PAGES_BRANCH ||
   env?.WORKERS_CI_BRANCH ||
   env?.HEAD ||
@@ -102,7 +103,9 @@ export default defineConfig({
               { value: 'pt', label: 'Português / Portuguese (pt)' },
               { value: 'it', label: 'Italiano / Italian (it)' },
               { value: 'nl', label: 'Nederlands / Dutch (nl)' },
+              { value: 'pl', label: 'Polski / Polish (pl)' },
               { value: 'ru', label: 'Русский / Russian (ru)' },
+              { value: 'uk', label: 'Українська / Ukrainian (uk)' },
               { value: 'ar', label: 'العربية / Arabic (ar)' },
               { value: 'fa', label: 'فارسی / Persian (fa)' },
               { value: 'tr', label: 'Türkçe / Turkish (tr)' },
@@ -110,6 +113,7 @@ export default defineConfig({
               { value: 'ko', label: '한국어 / Korean (ko)' },
               { value: 'zh-Hans', label: '简体中文 / Chinese (zh-Hans)' },
               { value: 'id', label: 'Bahasa Indonesia (id)' },
+              { value: 'vi', label: 'Tiếng Việt / Vietnamese (vi)' },
               { value: 'sw', label: 'Kiswahili / Swahili (sw)' },
             ],
           },
