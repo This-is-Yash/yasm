@@ -1,0 +1,140 @@
+---
+interface Props {
+  currentPath?: string;
+}
+
+const { currentPath = '/' } = Astro.props;
+
+const navItems = [
+  { label: 'Articles', href: '/articles' },
+  { label: 'About', href: '/#about' },
+];
+---
+
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="wordmark" href="/" aria-label="YASM — Learn. Build. Share.">
+      <span>YASM</span><span class="wordmark-dot" aria-hidden="true">.</span>
+    </a>
+
+    <div class="header-controls">
+      <nav class="nav-desktop" aria-label="Primary">
+        {
+          navItems.map((item) => (
+            <a
+              class="nav-link"
+              href={item.href}
+              aria-current={currentPath === item.href ? 'page' : undefined}
+            >
+              {item.label}
+            </a>
+          ))
+        }
+      </nav>
+
+      <button
+        type="button"
+        class="icon-btn"
+        id="theme-toggle-btn"
+        aria-label="Switch reading theme"
+        aria-pressed="false"
+      >
+        <span id="theme-toggle-label">Dark</span>
+      </button>
+
+      <button
+        type="button"
+        class="nav-toggle"
+        aria-label="Toggle navigation menu"
+        aria-expanded="false"
+        aria-controls="mobile-nav"
+        id="nav-toggle-btn"
+      >
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <line x1="3" y1="6" x2="21" y2="6" />
+          <line x1="3" y1="12" x2="21" y2="12" />
+          <line x1="3" y1="18" x2="21" y2="18" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <nav class="nav-mobile" id="mobile-nav" aria-label="Mobile Navigation">
+    {
+      navItems.map((item) => (
+        <a
+          class="nav-link"
+          href={item.href}
+          aria-current={currentPath === item.href ? 'page' : undefined}
+        >
+          {item.label}
+        </a>
+      ))
+    }
+  </nav>
+</header>
+
+<script>
+  const toggleBtn = document.getElementById('nav-toggle-btn');
+  const mobileNav = document.getElementById('mobile-nav');
+
+  if (toggleBtn && mobileNav) {
+    toggleBtn.addEventListener('click', () => {
+      const isOpen = mobileNav.classList.toggle('is-open');
+      toggleBtn.setAttribute('aria-expanded', String(isOpen));
+    });
+
+    mobileNav.querySelectorAll('a').forEach((link) => {
+      link.addEventListener('click', () => {
+        mobileNav.classList.remove('is-open');
+        toggleBtn.setAttribute('aria-expanded', 'false');
+      });
+    });
+  }
+
+  const themeBtn = document.getElementById('theme-toggle-btn');
+  const themeLabel = document.getElementById('theme-toggle-label');
+
+  function syncThemeControl() {
+    const isDark = document.documentElement.dataset.theme === 'dark';
+    if (themeBtn) {
+      themeBtn.setAttribute('aria-pressed', String(isDark));
+      themeBtn.setAttribute(
+        'aria-label',
+        isDark ? 'Switch to light reading theme' : 'Switch to dark reading theme'
+      );
+    }
+    if (themeLabel) {
+      themeLabel.textContent = isDark ? 'Light' : 'Dark';
+    }
+  }
+
+  syncThemeControl();
+
+  if (themeBtn) {
+    themeBtn.addEventListener('click', () => {
+      const nextTheme =
+        document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+      document.documentElement.dataset.theme = nextTheme;
+      try {
+        localStorage.setItem('yasm-theme', nextTheme);
+      } catch {
+        // Ignore storage errors in restricted browsing modes
+      }
+      syncThemeControl();
+      window.dispatchEvent(
+        new CustomEvent('yasm:theme-change', { detail: { theme: nextTheme } })
+      );
+    });
+  }
+</script>

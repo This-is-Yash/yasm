@@ -1,0 +1,417 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ArticleListItem from '../../components/ArticleListItem.astro';
+import ArticleEngagement from '../../components/ArticleEngagement.astro';
+import {
+  estimateWordCount,
+  formatDate,
+  formatLanguageOption,
+  getAdjacentPosts,
+  getArticleHref,
+  getArticleTranslations,
+  getCategorySlug,
+  getLanguageMeta,
+  getPublishedPosts,
+  getRelatedPosts,
+  type PostEntry,
+} from '../../lib/articles';
+
+export const prerender = true;
+
+export async function getStaticPaths() {
+  const allPosts = await getPublishedPosts();
+  return allPosts.map((post) => ({
+    params: { slug: post.id },
+    props: {
+      post,
+      translations: getArticleTranslations(post, allPosts),
+      relatedPosts: getRelatedPosts(post, allPosts, 2),
+      adjacentPosts: getAdjacentPosts(post, allPosts),
+      allPosts,
+    },
+  }));
+}
+
+interface Props {
+  post: PostEntry;
+  translations: PostEntry[];
+  relatedPosts: PostEntry[];
+  adjacentPosts: { prevPost: PostEntry | null; nextPost: PostEntry | null };
+  allPosts: PostEntry[];
+}
+
+const { post, translations, relatedPosts, adjacentPosts, allPosts } =
+  Astro.props;
+const { Content, headings } = await render(post);
+const categorySlug = getCategorySlug(post.data.category);
+const langMeta = getLanguageMeta(post.data.lang);
+
+const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
+const wordCount = estimateWordCount(post.body);
+const showToc = tocHeadings.length >= 3 && wordCount >= 220;
+
+const hasTranslations = translations.length > 1;
+const alternateLinks = hasTranslations
+  ? translations.map((tr) => ({
+      hreflang: tr.data.lang,
+      href: getArticleHref(tr),
+    }))
+  : [];
+---
+
+<BaseLayout
+  title={`${post.data.title} | YASM`}
+  description={post.data.description}
+  currentPath="/articles"
+  lang={langMeta.code}
+  dir={langMeta.dir}
+  ogType="article"
+  ogLocale={langMeta.locale.replace('-', '_')}
+  publishedTime={post.data.pubDate.toISOString()}
+  authorName={post.data.author}
+  showProgress={true}
+  alternates={alternateLinks}
+>
+  <article class="article-shell">
+    <div class="container">
+      <header class="article-header-wrap">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <a href="/">Home</a>
+          <span aria-hidden="true">/</span>
+          <a href="/articles">Articles</a>
+          <span aria-hidden="true">/</span>
+          <a href={`/categories/${categorySlug}`}>{post.data.category}</a>
+        </nav>
+
+        <a class="article-category-link" href={`/categories/${categorySlug}`}>
+          {post.data.category}
+        </a>
+        <h1>{post.data.title}</h1>
+        <p class="article-lead">{post.data.description}</p>
+
+        <div class="article-meta-line">
+          <time datetime={post.data.pubDate.toISOString()}>
+            {formatDate(post.data.pubDate, post.data.lang)}
+          </time>
+          <span aria-hidden="true">&middot;</span>
+          <span>{post.data.readingTime}</span>
+          <span aria-hidden="true">&middot;</span>
+          <span>Language: {formatLanguageOption(langMeta)}</span>
+        </div>
+
+        <div class="article-controls-bar">
+          <div
+            class="reader-control-group"
+            role="radiogroup"
+            aria-label="Article reading font"
+          >
+            <span class="reader-control-label">Font:</span>
+            <button
+              type="button"
+              class="font-option-btn"
+              role="radio"
+              aria-checked="true"
+              data-font="sans"
+            >
+              Sans
+            </button>
+            <button
+              type="button"
+              class="font-option-btn"
+              role="radio"
+              aria-checked="false"
+              data-font="serif"
+            >
+              Serif
+            </button>
+            <button
+              type="button"
+              class="font-option-btn"
+              role="radio"
+              aria-checked="false"
+              data-font="mono"
+            >
+              Mono
+            </button>
+            <button
+              type="button"
+              class="font-reset-btn"
+              id="font-reset-btn"
+              hidden
+            >
+              Reset
+            </button>
+          </div>
+
+          {
+            hasTranslations && (
+              <div class="reader-control-group">
+                <label class="reader-control-label" for="article-lang-select">
+                  Read in:
+                </label>
+                <select
+                  id="article-lang-select"
+                  class="lang-select"
+                  aria-label="Select article language"
+                >
+                  {translations.map((tr) => {
+                    const meta = getLanguageMeta(tr.data.lang);
+                    return (
+                      <option
+                        value={getArticleHref(tr)}
+                        selected={tr.id === post.id}
+                        lang={tr.data.lang}
+                      >
+                        {formatLanguageOption(meta)}
+                      </option>
+                    );
+                  })}
+                </select>
+              </div>
+            )
+          }
+        </div>
+      </header>
+
+      <div class={`article-layout ${showToc ? 'has-side-toc' : ''}`}>
+        <div class="article-primary">
+          {
+            showToc && (
+              <details class="article-toc-inline">
+                <summary>
+                  <span>Contents</span>
+                  <span class="toc-chevron" aria-hidden="true">
+                    &#9662;
+                  </span>
+                </summary>
+                <ul class="toc-list">
+                  {tocHeadings.map((heading) => (
+                    <li class={heading.depth === 3 ? 'toc-item-sub' : undefined}>
+                      <a href={`#${heading.slug}`}>{heading.text}</a>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )
+          }
+
+          <div
+            class="prose"
+            id="article-prose"
+            data-article-font="sans"
+            lang={langMeta.code}
+            dir={langMeta.dir}
+          >
+            <Content />
+          </div>
+
+          <ArticleEngagement
+            slug={post.id}
+            title={post.data.title}
+            author={post.data.author}
+          />
+
+          {
+            (adjacentPosts.prevPost || adjacentPosts.nextPost) && (
+              <nav class="article-adjacent-nav" aria-label="Adjacent articles">
+                <div class="adjacent-slot">
+                  {adjacentPosts.prevPost && (
+                    <a
+                      class="adjacent-link"
+                      href={getArticleHref(adjacentPosts.prevPost)}
+                    >
+                      <span class="adjacent-dir">&larr; Older note</span>
+                      <span class="adjacent-title">
+                        {adjacentPosts.prevPost.data.title}
+                      </span>
+                    </a>
+                  )}
+                </div>
+                <div class="adjacent-slot adjacent-slot-next">
+                  {adjacentPosts.nextPost && (
+                    <a
+                      class="adjacent-link"
+                      href={getArticleHref(adjacentPosts.nextPost)}
+                    >
+                      <span class="adjacent-dir">Newer note &rarr;</span>
+                      <span class="adjacent-title">
+                        {adjacentPosts.nextPost.data.title}
+                      </span>
+                    </a>
+                  )}
+                </div>
+              </nav>
+            )
+          }
+
+          {
+            relatedPosts.length > 0 && (
+              <section class="related-section" aria-labelledby="related-heading">
+                <h2 class="editorial-heading" id="related-heading">
+                  Related writing
+                </h2>
+                <ul class="article-list">
+                  {relatedPosts.map((related) => (
+                    <ArticleListItem
+                      post={related}
+                      translations={getArticleTranslations(related, allPosts)}
+                    />
+                  ))}
+                </ul>
+              </section>
+            )
+          }
+        </div>
+
+        {
+          showToc && (
+            <aside class="article-toc-aside" aria-label="Table of contents">
+              <h2 class="toc-heading">On this page</h2>
+              <ul class="toc-list">
+                {tocHeadings.map((heading) => (
+                  <li class={heading.depth === 3 ? 'toc-item-sub' : undefined}>
+                    <a href={`#${heading.slug}`}>{heading.text}</a>
+                  </li>
+                ))}
+              </ul>
+            </aside>
+          )
+        }
+      </div>
+    </div>
+  </article>
+</BaseLayout>
+
+<script>
+  // Article language dropdown navigation
+  const langSelect = document.getElementById(
+    'article-lang-select'
+  ) as HTMLSelectElement | null;
+
+  if (langSelect) {
+    langSelect.addEventListener('change', () => {
+      const targetHref = langSelect.value;
+      if (targetHref && targetHref !== window.location.pathname) {
+        window.location.assign(targetHref);
+      }
+    });
+  }
+
+  // Article reading font preference (scoped strictly to article prose)
+  const proseEl = document.getElementById('article-prose');
+  const fontButtons =
+    document.querySelectorAll<HTMLButtonElement>('.font-option-btn');
+  const fontResetBtn = document.getElementById(
+    'font-reset-btn'
+  ) as HTMLButtonElement | null;
+  const FONT_STORAGE_KEY = 'yasm-article-font';
+  const DEFAULT_FONT = 'sans';
+  const VALID_FONTS = new Set(['sans', 'serif', 'mono']);
+
+  function applyArticleFont(font: string, persist = true) {
+    const nextFont = VALID_FONTS.has(font) ? font : DEFAULT_FONT;
+    if (proseEl) {
+      proseEl.dataset.articleFont = nextFont;
+    }
+    fontButtons.forEach((btn) => {
+      const active = btn.dataset.font === nextFont;
+      btn.setAttribute('aria-checked', String(active));
+    });
+    if (fontResetBtn) {
+      fontResetBtn.hidden = nextFont === DEFAULT_FONT;
+    }
+    if (persist) {
+      try {
+        if (nextFont === DEFAULT_FONT) {
+          localStorage.removeItem(FONT_STORAGE_KEY);
+        } else {
+          localStorage.setItem(FONT_STORAGE_KEY, nextFont);
+        }
+      } catch {
+        // Ignore storage restrictions
+      }
+    }
+  }
+
+  let savedFont = DEFAULT_FONT;
+  try {
+    const stored = localStorage.getItem(FONT_STORAGE_KEY);
+    if (stored && VALID_FONTS.has(stored)) {
+      savedFont = stored;
+    }
+  } catch {
+    savedFont = DEFAULT_FONT;
+  }
+  applyArticleFont(savedFont, false);
+
+  fontButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      applyArticleFont(btn.dataset.font ?? DEFAULT_FONT, true);
+    });
+  });
+
+  if (fontResetBtn) {
+    fontResetBtn.addEventListener('click', () => {
+      applyArticleFont(DEFAULT_FONT, true);
+    });
+  }
+
+  // Reading progress indicator
+  const progressBar = document.getElementById('reading-progress-bar');
+  const articleEl = document.querySelector('.article-shell');
+
+  if (progressBar && articleEl) {
+    const updateProgress = () => {
+      const rect = articleEl.getBoundingClientRect();
+      const totalScrollable = Math.max(
+        1,
+        articleEl.scrollHeight - window.innerHeight
+      );
+      const scrolled = Math.min(totalScrollable, Math.max(0, -rect.top));
+      const pct = Math.min(100, Math.max(0, (scrolled / totalScrollable) * 100));
+      progressBar.style.width = `${pct.toFixed(1)}%`;
+    };
+
+    updateProgress();
+    window.addEventListener('scroll', updateProgress, { passive: true });
+    window.addEventListener('resize', updateProgress, { passive: true });
+  }
+
+  // Copy-code buttons for prose code blocks
+  if (proseEl) {
+    proseEl.querySelectorAll('pre').forEach((pre) => {
+      if (pre.parentElement?.classList.contains('code-block-wrapper')) return;
+      const wrapper = document.createElement('div');
+      wrapper.className = 'code-block-wrapper';
+      pre.parentNode?.insertBefore(wrapper, pre);
+      wrapper.appendChild(pre);
+
+      const copyBtn = document.createElement('button');
+      copyBtn.type = 'button';
+      copyBtn.className = 'copy-code-btn';
+      copyBtn.textContent = 'Copy';
+      copyBtn.setAttribute('aria-label', 'Copy code snippet');
+      wrapper.appendChild(copyBtn);
+    });
+
+    proseEl.addEventListener('click', async (event) => {
+      const btn = (
+        event.target as HTMLElement | null
+      )?.closest<HTMLButtonElement>('.copy-code-btn');
+      if (!btn) return;
+      const pre = btn.parentElement?.querySelector('pre');
+      if (!pre) return;
+      const codeText = pre.querySelector('code')?.innerText ?? pre.innerText;
+      try {
+        await navigator.clipboard.writeText(codeText);
+        btn.textContent = 'Copied';
+        setTimeout(() => {
+          btn.textContent = 'Copy';
+        }, 1600);
+      } catch {
+        btn.textContent = 'Error';
+      }
+    });
+  }
+</script>

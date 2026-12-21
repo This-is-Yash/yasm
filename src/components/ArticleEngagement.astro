@@ -1,0 +1,252 @@
+---
+interface Props {
+  slug: string;
+  title: string;
+  author?: string;
+}
+
+const { slug, title, author = 'Yash Pathak' } = Astro.props;
+
+const giscusRepo = import.meta.env.PUBLIC_GISCUS_REPO?.trim();
+const giscusRepoId = import.meta.env.PUBLIC_GISCUS_REPO_ID?.trim();
+const giscusCategory = import.meta.env.PUBLIC_GISCUS_CATEGORY?.trim();
+const giscusCategoryId = import.meta.env.PUBLIC_GISCUS_CATEGORY_ID?.trim();
+
+const giscusConfigured = Boolean(
+  giscusRepo && giscusRepoId && giscusCategory && giscusCategoryId
+);
+---
+
+<div class="article-ending">
+  <p class="article-closing">
+    Thank you for reading. I hope these notes gave you something useful to think
+    about.
+  </p>
+  <p class="article-signature">&mdash; {author}</p>
+</div>
+
+<section class="engagement-section" aria-label="Reader response and discussion">
+  <div class="engagement-bar">
+    <div class="appreciate-group">
+      <button
+        type="button"
+        class="appreciate-btn"
+        id="article-appreciate-btn"
+        data-slug={slug}
+        aria-pressed="false"
+        aria-label="Appreciate this article"
+      >
+        <svg
+          width="15"
+          height="15"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+        </svg>
+        <span id="article-appreciate-label">Appreciate</span>
+      </button>
+      <p class="appreciate-note" id="article-appreciate-note" aria-live="polite">
+        Local-only marker on this device; no global count is tracked.
+      </p>
+    </div>
+
+    <div class="pass-along-group" aria-label="Pass this along">
+      <span class="pass-along-label">Pass this along:</span>
+      <button
+        type="button"
+        class="pass-along-action"
+        id="native-share-btn"
+        data-title={title}
+        hidden
+      >
+        Device share
+      </button>
+      <button type="button" class="pass-along-action" id="copy-link-btn">
+        Copy link
+      </button>
+      <a
+        class="pass-along-action"
+        id="share-linkedin"
+        href="#"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        LinkedIn
+      </a>
+      <a
+        class="pass-along-action"
+        id="share-x"
+        href="#"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        X
+      </a>
+      <a
+        class="pass-along-action"
+        id="share-whatsapp"
+        href="#"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        WhatsApp
+      </a>
+    </div>
+  </div>
+
+  <div class="discussion-box" id="discussion-container">
+    <h2 class="discussion-title">Discussion</h2>
+    {
+      giscusConfigured ? (
+        <div
+          class="giscus"
+          data-giscus-active="true"
+          style="margin-top: 1rem;"
+        >
+          <script
+            is:inline
+            src="https://giscus.app/client.js"
+            data-repo={giscusRepo}
+            data-repo-id={giscusRepoId}
+            data-category={giscusCategory}
+            data-category-id={giscusCategoryId}
+            data-mapping="pathname"
+            data-strict="0"
+            data-reactions-enabled="1"
+            data-emit-metadata="0"
+            data-input-position="bottom"
+            data-theme="light"
+            data-lang="en"
+            crossorigin="anonymous"
+            async
+          />
+        </div>
+      ) : (
+        <p class="discussion-desc">
+          Discussion via GitHub Discussions is prepared here and remains inactive
+          until repository configuration is connected.
+        </p>
+      )
+    }
+  </div>
+</section>
+
+<script>
+  const appreciateBtn = document.getElementById('article-appreciate-btn');
+  const appreciateLabel = document.getElementById('article-appreciate-label');
+  const appreciateNote = document.getElementById('article-appreciate-note');
+
+  if (appreciateBtn && appreciateLabel) {
+    const slug = appreciateBtn.dataset.slug ?? '';
+    const storageKey = `yasm-appreciate:${slug}`;
+
+    function renderState(appreciated: boolean) {
+      appreciateBtn?.setAttribute('aria-pressed', String(appreciated));
+      if (appreciateLabel) {
+        appreciateLabel.textContent = appreciated ? 'Appreciated' : 'Appreciate';
+      }
+      if (appreciateNote) {
+        appreciateNote.textContent = appreciated
+          ? 'Saved locally on this device (no global count backend).'
+          : 'Local-only marker on this device; no global count is tracked.';
+      }
+    }
+
+    let isAppreciated = false;
+    try {
+      isAppreciated = localStorage.getItem(storageKey) === '1';
+    } catch {
+      isAppreciated = false;
+    }
+    renderState(isAppreciated);
+
+    appreciateBtn.addEventListener('click', () => {
+      isAppreciated = !isAppreciated;
+      try {
+        if (isAppreciated) {
+          localStorage.setItem(storageKey, '1');
+        } else {
+          localStorage.removeItem(storageKey);
+        }
+      } catch {
+        // Ignore storage errors in restricted browsing modes
+      }
+      renderState(isAppreciated);
+    });
+  }
+
+  const nativeShareBtn = document.getElementById(
+    'native-share-btn'
+  ) as HTMLButtonElement | null;
+  const copyLinkBtn = document.getElementById('copy-link-btn');
+  const linkedInLink = document.getElementById(
+    'share-linkedin'
+  ) as HTMLAnchorElement | null;
+  const xLink = document.getElementById('share-x') as HTMLAnchorElement | null;
+  const waLink = document.getElementById(
+    'share-whatsapp'
+  ) as HTMLAnchorElement | null;
+
+  const pageUrl = window.location.href;
+  const encodedUrl = encodeURIComponent(pageUrl);
+  const articleTitle =
+    nativeShareBtn?.dataset.title ?? document.title ?? 'YASM';
+  const encodedTitle = encodeURIComponent(articleTitle);
+
+  if (linkedInLink) {
+    linkedInLink.href = `https://www.linkedin.com/sharing/share-offsite/?url=${encodedUrl}`;
+  }
+  if (xLink) {
+    xLink.href = `https://x.com/intent/tweet?text=${encodedTitle}&url=${encodedUrl}`;
+  }
+  if (waLink) {
+    waLink.href = `https://wa.me/?text=${encodedTitle}%20${encodedUrl}`;
+  }
+
+  if (nativeShareBtn && typeof navigator.share === 'function') {
+    nativeShareBtn.hidden = false;
+    nativeShareBtn.addEventListener('click', async () => {
+      try {
+        await navigator.share({ title: articleTitle, url: pageUrl });
+      } catch {
+        // User canceled share sheet
+      }
+    });
+  }
+
+  if (copyLinkBtn) {
+    copyLinkBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(pageUrl);
+        copyLinkBtn.textContent = 'Link copied';
+        setTimeout(() => {
+          copyLinkBtn.textContent = 'Copy link';
+        }, 1800);
+      } catch {
+        copyLinkBtn.textContent = 'Copy unavailable';
+      }
+    });
+  }
+
+  // Keep Giscus theme synchronized with reading theme when active.
+  window.addEventListener('yasm:theme-change', (event) => {
+    const iframe = document.querySelector<HTMLIFrameElement>(
+      'iframe.giscus-frame'
+    );
+    if (!iframe?.contentWindow) return;
+    const theme =
+      (event as CustomEvent<{ theme?: string }>).detail?.theme === 'dark'
+        ? 'dark'
+        : 'light';
+    iframe.contentWindow.postMessage(
+      { giscus: { setConfig: { theme } } },
+      'https://giscus.app'
+    );
+  });
+</script>

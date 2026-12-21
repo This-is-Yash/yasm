@@ -1,0 +1,16 @@
+/// <reference types="astro/client" />
+
+interface ImportMetaEnv {
+  readonly PUBLIC_SITE_URL?: string;
+  readonly PUBLIC_UMAMI_WEBSITE_ID?: string;
+  readonly PUBLIC_UMAMI_SRC?: string;
+  readonly PUBLIC_TINA_CLIENT_ID?: string;
+  readonly PUBLIC_GISCUS_REPO?: string;
+  readonly PUBLIC_GISCUS_REPO_ID?: string;
+  readonly PUBLIC_GISCUS_CATEGORY?: string;
+  readonly PUBLIC_GISCUS_CATEGORY_ID?: string;
+}
+
+interface ImportMeta {
+  readonly env: ImportMetaEnv;
+}

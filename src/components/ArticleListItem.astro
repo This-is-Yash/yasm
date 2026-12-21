@@ -1,0 +1,81 @@
+---
+import {
+  formatDate,
+  getArticleHref,
+  getCategorySlug,
+  getLanguageMeta,
+  type PostEntry,
+} from '../lib/articles';
+
+interface Props {
+  post: PostEntry;
+  translations?: PostEntry[];
+  showCategory?: boolean;
+}
+
+const { post, translations = [], showCategory = true } = Astro.props;
+const categorySlug = getCategorySlug(post.data.category);
+const otherTranslations = translations.filter(
+  (t) => t.data.lang !== post.data.lang
+);
+const previewTranslations = otherTranslations.slice(0, 3);
+const extraCount = Math.max(0, otherTranslations.length - previewTranslations.length);
+const searchIndex = [
+  post.data.title,
+  post.data.description,
+  post.data.category,
+  ...otherTranslations.map((t) => {
+    const m = getLanguageMeta(t.data.lang);
+    return `${t.data.title} ${m.nativeLabel} ${m.label}`;
+  }),
+]
+  .join(' ')
+  .toLowerCase();
+---
+
+<li
+  class="article-row"
+  data-category={categorySlug}
+  data-search={searchIndex}
+>
+  <div class="article-row-inner">
+    <div class="article-row-title-wrap">
+      <h3 class="article-row-title">
+        <a href={getArticleHref(post)}>{post.data.title}</a>
+        {
+          previewTranslations.length > 0 && (
+            <span class="article-row-langs" aria-label="Also available in">
+              &middot;
+              {previewTranslations.map((tr) => (
+                <a
+                  href={getArticleHref(tr)}
+                  hreflang={tr.data.lang}
+                  lang={tr.data.lang}
+                >
+                  {getLanguageMeta(tr.data.lang).nativeLabel}
+                </a>
+              ))}
+              {extraCount > 0 && (
+                <a href={getArticleHref(post)}>+{extraCount} more</a>
+              )}
+            </span>
+          )
+        }
+      </h3>
+    </div>
+
+    <div class="article-row-meta">
+      {
+        showCategory && (
+          <a class="article-row-category" href={`/categories/${categorySlug}`}>
+            {post.data.category}
+          </a>
+        )
+      }
+      <time datetime={post.data.pubDate.toISOString()}>
+        {formatDate(post.data.pubDate, post.data.lang)}
+      </time>
+      <span>{post.data.readingTime}</span>
+    </div>
+  </div>
+</li>

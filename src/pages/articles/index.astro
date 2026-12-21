@@ -1,0 +1,202 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ArticleListItem from '../../components/ArticleListItem.astro';
+import {
+  CATEGORY_META,
+  getArticleTranslations,
+  getPrimaryPosts,
+  getPublishedPosts,
+} from '../../lib/articles';
+
+export const prerender = true;
+
+const allPosts = await getPublishedPosts();
+const posts = getPrimaryPosts(allPosts);
+---
+
+<BaseLayout
+  title="Articles | YASM"
+  description="Technical articles on cloud infrastructure, web architecture, and systems tooling."
+  currentPath="/articles"
+>
+  <section class="discovery-header">
+    <div class="container">
+      <h1 class="page-title">Articles</h1>
+      <p class="page-subtitle">
+        {posts.length} notes on software engineering, cloud infrastructure, and
+        developer tooling.
+      </p>
+    </div>
+  </section>
+
+  <section class="editorial-section" aria-label="Article search and list">
+    <div class="container">
+      <div class="editorial-grid">
+        <aside class="editorial-rail" aria-label="Search and topic filters">
+          <div class="discovery-controls">
+            <div>
+              <label class="skip-link" for="article-search">
+                Search articles
+              </label>
+              <input
+                id="article-search"
+                class="search-field"
+                type="search"
+                placeholder="Search notes... (press /)"
+                autocomplete="off"
+              />
+            </div>
+
+            <div
+              class="filter-links"
+              role="group"
+              aria-label="Filter articles by category"
+            >
+              <button
+                type="button"
+                class="filter-tab is-active"
+                data-filter="all"
+                aria-pressed="true"
+              >
+                All
+              </button>
+              {
+                CATEGORY_META.map((cat) => (
+                  <button
+                    type="button"
+                    class="filter-tab"
+                    data-filter={cat.slug}
+                    aria-pressed="false"
+                  >
+                    {cat.name}
+                  </button>
+                ))
+              }
+            </div>
+          </div>
+        </aside>
+
+        <div class="editorial-main">
+          <ul class="article-list" id="articles-list">
+            {
+              posts.map((post) => (
+                <ArticleListItem
+                  post={post}
+                  translations={getArticleTranslations(post, allPosts)}
+                />
+              ))
+            }
+          </ul>
+
+          <p class="empty-state" id="articles-empty" hidden>
+            No articles match your search.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  const searchInput = document.getElementById(
+    'article-search'
+  ) as HTMLInputElement | null;
+  const filterButtons =
+    document.querySelectorAll<HTMLButtonElement>('.filter-tab');
+  const rows = document.querySelectorAll<HTMLLIElement>(
+    '#articles-list .article-row'
+  );
+  const emptyState = document.getElementById('articles-empty');
+
+  let activeCategory = 'all';
+
+  function syncUrl() {
+    const params = new URLSearchParams();
+    const q = (searchInput?.value ?? '').trim();
+    if (q) params.set('q', q);
+    if (activeCategory !== 'all') params.set('category', activeCategory);
+    const nextSearch = params.toString();
+    const nextUrl = nextSearch
+      ? `${window.location.pathname}?${nextSearch}`
+      : window.location.pathname;
+    window.history.replaceState(null, '', nextUrl);
+  }
+
+  function setCategoryButton(category: string) {
+    activeCategory = category;
+    filterButtons.forEach((other) => {
+      const isCurrent = (other.dataset.filter ?? 'all') === activeCategory;
+      other.classList.toggle('is-active', isCurrent);
+      other.setAttribute('aria-pressed', String(isCurrent));
+    });
+  }
+
+  function applyFilters(updateHistory = true) {
+    const query = (searchInput?.value ?? '').trim().toLowerCase();
+    let visibleCount = 0;
+
+    rows.forEach((row) => {
+      const matchesCategory =
+        activeCategory === 'all' || row.dataset.category === activeCategory;
+      const matchesQuery =
+        !query || (row.dataset.search ?? '').includes(query);
+      const show = matchesCategory && matchesQuery;
+      row.hidden = !show;
+      if (show) visibleCount += 1;
+    });
+
+    if (emptyState) {
+      emptyState.hidden = visibleCount > 0;
+    }
+
+    if (updateHistory) {
+      syncUrl();
+    }
+  }
+
+  // Restore ?q=...&category=... from URL on initial load
+  const initialParams = new URLSearchParams(window.location.search);
+  const initialQuery = initialParams.get('q');
+  const initialCategory = initialParams.get('category');
+  if (searchInput && initialQuery) {
+    searchInput.value = initialQuery;
+  }
+  if (
+    initialCategory &&
+    Array.from(filterButtons).some((b) => b.dataset.filter === initialCategory)
+  ) {
+    setCategoryButton(initialCategory);
+  }
+  applyFilters(false);
+
+  filterButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      setCategoryButton(btn.dataset.filter ?? 'all');
+      applyFilters(true);
+    });
+  });
+
+  if (searchInput) {
+    searchInput.addEventListener('input', () => applyFilters(true));
+  }
+
+  window.addEventListener('keydown', (event) => {
+    if (!searchInput) return;
+    const target = event.target as HTMLElement | null;
+    const isTyping =
+      target?.tagName === 'INPUT' ||
+      target?.tagName === 'TEXTAREA' ||
+      target?.tagName === 'SELECT';
+    if (event.key === '/' && !isTyping) {
+      event.preventDefault();
+      searchInput.focus();
+    } else if (event.key === 'Escape' && document.activeElement === searchInput) {
+      if (searchInput.value) {
+        searchInput.value = '';
+        applyFilters(true);
+      } else {
+        searchInput.blur();
+      }
+    }
+  });
+</script>

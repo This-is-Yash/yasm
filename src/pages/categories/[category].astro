@@ -1,0 +1,88 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ArticleListItem from '../../components/ArticleListItem.astro';
+import {
+  CATEGORY_META,
+  getArticleTranslations,
+  getPrimaryPosts,
+  getPublishedPosts,
+  type CategoryMeta,
+} from '../../lib/articles';
+
+export const prerender = true;
+
+export function getStaticPaths() {
+  return CATEGORY_META.map((category) => ({
+    params: { category: category.slug },
+    props: { category },
+  }));
+}
+
+interface Props {
+  category: CategoryMeta;
+}
+
+const { category } = Astro.props;
+const allPosts = await getPublishedPosts();
+const posts = getPrimaryPosts(allPosts).filter(
+  (post) => post.data.category === category.name
+);
+---
+
+<BaseLayout
+  title={`${category.name} | YASM`}
+  description={category.description}
+  currentPath="/articles"
+>
+  <section class="discovery-header">
+    <div class="container">
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <a href="/">Home</a>
+        <span aria-hidden="true">/</span>
+        <a href="/articles">Articles</a>
+        <span aria-hidden="true">/</span>
+        <span>{category.name}</span>
+      </nav>
+
+      <h1 class="page-title">{category.name}</h1>
+      <p class="page-subtitle">{category.description}</p>
+    </div>
+  </section>
+
+  <section class="editorial-section">
+    <div class="container">
+      <div class="editorial-grid">
+        <div class="editorial-rail">
+          <h2 class="editorial-heading">Topic archive</h2>
+          <p class="editorial-rail-note">
+            {posts.length} {posts.length === 1 ? 'note' : 'notes'} published.
+          </p>
+        </div>
+
+        <div class="editorial-main">
+          {
+            posts.length > 0 ? (
+              <ul class="article-list">
+                {posts.map((post) => (
+                  <ArticleListItem
+                    post={post}
+                    translations={getArticleTranslations(post, allPosts)}
+                    showCategory={false}
+                  />
+                ))}
+              </ul>
+            ) : (
+              <p class="empty-state">
+                No published articles in this category yet.
+              </p>
+            )
+          }
+
+          <div class="section-more">
+            <a class="text-link" href="/articles">&larr; All articles</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
