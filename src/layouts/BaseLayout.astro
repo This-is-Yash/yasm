@@ -58,7 +58,11 @@ const structuredData =
         inLanguage: lang,
         ...(publishedTime ? { datePublished: publishedTime } : {}),
         author: { '@type': 'Person', name: authorName },
-        publisher: { '@type': 'Organization', name: 'YASM' },
+        publisher: {
+          '@type': 'Organization',
+          name: 'YASM',
+          ...(configuredSite ? { logo: `${configuredSite}/logo.png` } : {}),
+        },
         ...(canonicalUrl ? { url: canonicalUrl } : {}),
       }
     : {
@@ -83,7 +87,9 @@ const umamiSrc =
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/logo.png" />
     <title>{title}</title>
     <meta name="description" content={description} />
     <meta name="author" content={authorName} />
@@ -105,6 +111,11 @@ const umamiSrc =
     <meta property="og:type" content={ogType} />
     {canonicalUrl && <meta property="og:url" content={canonicalUrl} />}
     {
+      configuredSite && (
+        <meta property="og:image" content={`${configuredSite}/logo.png`} />
+      )
+    }
+    {
       ogType === 'article' && publishedTime && (
         <meta property="article:published_time" content={publishedTime} />
       )
@@ -118,6 +129,11 @@ const umamiSrc =
     <meta name="twitter:card" content="summary" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
+    {
+      configuredSite && (
+        <meta name="twitter:image" content={`${configuredSite}/logo.png`} />
+      )
+    }
 
     <link
       rel="alternate"

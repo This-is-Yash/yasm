@@ -149,13 +149,18 @@ img {
 
 .wordmark {
   display: inline-flex;
-  align-items: baseline;
-  gap: 0.12rem;
+  align-items: center;
+  gap: 0.45rem;
   font-size: 1.05rem;
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--text);
+}
+
+.wordmark-mark {
+  flex-shrink: 0;
+  display: block;
 }
 
 .wordmark-dot {
