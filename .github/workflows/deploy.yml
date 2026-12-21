@@ -32,7 +32,7 @@ jobs:
       - name: Check TinaCloud credentials
         id: tina_check
         env:
-          TINA_CLIENT: ${{ vars.PUBLIC_TINA_CLIENT_ID || secrets.PUBLIC_TINA_CLIENT_ID }}
+          TINA_CLIENT: ${{ vars.PUBLIC_TINA_CLIENT_ID || secrets.PUBLIC_TINA_CLIENT_ID || 'af37bb3a-5693-4cfd-a441-b9d93700e9e8' }}
           TINA_SECRET: ${{ secrets.TINA_TOKEN }}
         run: |
           if [ -n "$TINA_CLIENT" ] && [ -n "$TINA_SECRET" ]; then
@@ -45,7 +45,7 @@ jobs:
       - name: Build TinaCMS Admin (/admin)
         if: steps.tina_check.outputs.ready == 'true'
         env:
-          PUBLIC_TINA_CLIENT_ID: ${{ vars.PUBLIC_TINA_CLIENT_ID || secrets.PUBLIC_TINA_CLIENT_ID }}
+          PUBLIC_TINA_CLIENT_ID: ${{ vars.PUBLIC_TINA_CLIENT_ID || secrets.PUBLIC_TINA_CLIENT_ID || 'af37bb3a-5693-4cfd-a441-b9d93700e9e8' }}
           TINA_TOKEN: ${{ secrets.TINA_TOKEN }}
         run: npx --yes @tinacms/cli build
 
@@ -59,7 +59,7 @@ jobs:
           PUBLIC_GISCUS_REPO_ID: ${{ vars.PUBLIC_GISCUS_REPO_ID || 'R_kgDOWaaHCQ' }}
           PUBLIC_GISCUS_CATEGORY: ${{ vars.PUBLIC_GISCUS_CATEGORY || 'Announcements' }}
           PUBLIC_GISCUS_CATEGORY_ID: ${{ vars.PUBLIC_GISCUS_CATEGORY_ID || 'DIC_kwDOWaaHCc4DN-p0' }}
-          PUBLIC_TINA_CLIENT_ID: ${{ vars.PUBLIC_TINA_CLIENT_ID || secrets.PUBLIC_TINA_CLIENT_ID }}
+          PUBLIC_TINA_CLIENT_ID: ${{ vars.PUBLIC_TINA_CLIENT_ID || secrets.PUBLIC_TINA_CLIENT_ID || 'af37bb3a-5693-4cfd-a441-b9d93700e9e8' }}
           TINA_TOKEN: ${{ secrets.TINA_TOKEN }}
         run: |
           npx astro sync
