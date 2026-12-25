@@ -33,13 +33,12 @@ jobs:
         id: tina_check
         env:
           TINA_CLIENT: ${{ vars.PUBLIC_TINA_CLIENT_ID || secrets.PUBLIC_TINA_CLIENT_ID || 'af37bb3a-5693-4cfd-a441-b9d93700e9e8' }}
-          TINA_SECRET: ${{ secrets.TINA_TOKEN }}
         run: |
-          if [ -n "$TINA_CLIENT" ] && [ -n "$TINA_SECRET" ]; then
+          if [ -n "$TINA_CLIENT" ]; then
             echo "ready=true" >> "$GITHUB_OUTPUT"
           else
             echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::Skipping TinaCMS /admin build because PUBLIC_TINA_CLIENT_ID and/or TINA_TOKEN are not configured yet."
+            echo "::notice::Skipping TinaCMS /admin build because PUBLIC_TINA_CLIENT_ID is not configured yet."
           fi
 
       - name: Build TinaCMS Admin (/admin)
@@ -47,7 +46,7 @@ jobs:
         env:
           PUBLIC_TINA_CLIENT_ID: ${{ vars.PUBLIC_TINA_CLIENT_ID || secrets.PUBLIC_TINA_CLIENT_ID || 'af37bb3a-5693-4cfd-a441-b9d93700e9e8' }}
           TINA_TOKEN: ${{ secrets.TINA_TOKEN }}
-        run: npx --yes @tinacms/cli build
+        run: npx --yes @tinacms/cli@4.0.7 build --skip-cloud-checks --skip-indexing --noTelemetry
 
       - name: Sync Astro types and build
         env:
